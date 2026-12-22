@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJ Audio Speed & dB Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#11141c;--panel2:#171b25;--muted:#929bab;--text:#f4f6fa;--red:#f04452;--red2:#a91527;--line:#272d3a;--green:#55d6a0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:34px 18px;background:radial-gradient(ellipse at 50% -15%,#3b1720 0,transparent 43%),linear-gradient(145deg,#08090d,#0c1018 58%,#090a0f);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}
+main{width:min(900px,100%);margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:14px}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#ff5966,#a30d22);box-shadow:0 8px 28px #ef334433;font-size:25px}
+.brand h1{font-size:clamp(21px,4vw,27px);letter-spacing:-.7px;margin:0;font-weight:800}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.live{border:1px solid #314239;background:#102019;color:#91e8bd;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:750;letter-spacing:.7px;white-space:nowrap}
+.shell{overflow:hidden;background:linear-gradient(160deg,#141923,#0f121a);border:1px solid #2a303d;border-radius:24px;box-shadow:0 28px 90px #0008}
+.hero{padding:25px 28px 23px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#1c1720,#141923 62%,#111722)}
+.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:#ff7881;font-weight:800}.hero h2{font-size:clamp(23px,4vw,34px);letter-spacing:-1px;line-height:1.15;margin:8px 0}.hero p{margin:0;color:#aeb6c5;font-size:13px;max-width:570px}
+.content{padding:clamp(17px,3.4vw,29px)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}.section-head h3{margin:0;font-size:14px;letter-spacing:.1px}.section-head span{font-size:11px;color:var(--muted)}
+.drop{display:flex;align-items:center;gap:16px;padding:19px;border:1px dashed #465064;border-radius:17px;background:#0c1018;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.drop:hover,.drop.drag{border-color:var(--red);background:#17121a}.drop:active{transform:scale(.995)}
+.upload-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:13px;background:#291820;color:#ff7580;font-size:21px}
+.drop-copy{min-width:0;flex:1}.drop strong{display:block;font-size:14px}.drop small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.filename{margin-top:7px;color:#d9dfeb;font-size:12px;overflow-wrap:anywhere}
+.pick{background:#252b38;border:1px solid #343c4d;padding:9px 13px;border-radius:10px;font-size:12px;white-space:nowrap}
+input[type=file]{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:23px 0 19px}
+.control{min-width:0;padding:19px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#141923,#10141c)}
+.control-top{display:flex;align-items:center;gap:10px}.control-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#29202a;color:#ff7780;font-size:16px}
+.control label{display:block;flex:1;font-size:13px;font-weight:700}.value{font-size:19px;font-weight:800;color:#ff6975;font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap}
+input[type=range]{display:block;width:100%;height:6px;margin:23px 0 12px;accent-color:var(--red);cursor:pointer}
+.range-scale{display:flex;justify-content:space-between;color:#7f899b;font-size:10px;font-variant-numeric:tabular-nums}
+.hint{margin-top:12px;font-size:11px;line-height:1.45;color:var(--muted);min-height:32px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{display:inline-flex;justify-content:center;align-items:center;gap:9px;border:0;border-radius:12px;padding:13px 17px;font:700 13px inherit;cursor:pointer;transition:filter .15s,transform .15s}
+button:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#fa4c5a,#c51d32);color:white;box-shadow:0 7px 20px #e52c4030}.secondary{background:#252c39;color:#e7ebf3;border:1px solid #343c4b}.ghost{background:transparent;color:#aeb6c5;border:1px solid #303746}
+#preview{flex:1;min-width:150px}#export{flex:1.2;min-width:150px}
+.player-panel{margin-top:18px;padding:15px 17px;border:1px solid var(--line);border-radius:15px;background:#0b0f16}
+.player-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:var(--muted);margin-bottom:8px}.player-head strong{color:#e7ebf3;font-size:12px}
+audio{display:block;width:100%;height:38px;filter:invert(.88) hue-rotate(180deg) saturate(.7)}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:17px;font-size:12px;color:#aab3c2}.status{min-height:20px}.status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#667184}.progress{height:5px;flex:0 0 120px;border-radius:9px;background:#252c39;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#ff7b83,#e62b40);transition:width .15s}
+.note{display:flex;gap:10px;margin-top:22px;padding:14px 15px;border:1px solid #26313a;border-radius:13px;background:#0d1518;color:#8f9eaa;font-size:11px;line-height:1.55}.note b{color:#b9c7ca}
+.footer{text-align:center;margin-top:16px;color:#687284;font-size:10px;letter-spacing:.35px}
+@media(max-width:620px){body{padding:18px 11px}.topbar{align-items:flex-start}.live{font-size:9px;padding:6px 8px}.hero{padding:21px 19px}.content{padding:16px}.grid{grid-template-columns:1fr;gap:11px}.control{padding:16px}.hint{min-height:0}.drop{padding:15px;gap:11px}.pick{padding:8px 10px;font-size:11px}.upload-icon{width:40px;height:40px;flex-basis:40px}.actions{display:grid;grid-template-columns:1fr 1fr}.actions button{min-width:0;padding:12px 9px}#export{grid-column:1/-1;grid-row:1}#preview{grid-column:1;grid-row:2}#stop{grid-column:2;grid-row:2}.progress{flex-basis:75px}}
+@media(max-width:370px){.brand p{font-size:11px}.live{display:none}.drop{flex-wrap:wrap}.pick{margin-left:51px}.actions{grid-template-columns:1fr}#export,#preview,#stop{grid-column:1;grid-row:auto}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div class="brand"><div class="logo">♫</div><div><h1>DJ AUDIO EDITOR</h1><p>Speed control · Volume mastering · MP3 export</p></div></div>
+    <div class="live">● LOCAL PROCESSING</div>
+  </div>
+  <section class="shell">
+    <div class="hero">
+      <div class="eyebrow">Your sound. Your control.</div>
+      <h2>Shape the track.<br>Own the energy.</h2>
+      <p>Upload a song, dial in the speed and volume, preview your settings, then export your edited MP3.</p>
+    </div>
+    <div class="content">
+      <div class="section-head"><h3>01 / Choose your audio</h3><span>MP3 · WAV · M4A · more</span></div>
+      <label class="drop" id="drop">
+        <div class="upload-icon">↑</div>
+        <div class="drop-copy"><strong>Drop your track here</strong><small>or browse audio files from your device</small><div class="filename" id="filename">No audio selected yet</div></div>
+        <span class="pick">Browse files</span>
+        <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple>
+      </label>
+      <div class="section-head" style="margin-top:25px"><h3>02 / Adjust your sound</h3><span>Live settings</span></div>
+      <div class="grid">
+        <section class="control">
+          <div class="control-top"><div class="control-icon">⏩</div><label for="speed">Playback speed</label><span class="value" id="speedVal">2.50x</span></div>
+          <input id="speed" type="range" min="0.5" max="3" step="0.05" value="2.5">
+          <div class="range-scale"><span>0.50x</span><span>1.00x</span><span>2.00x</span><span>3.00x</span></div>
+          <div class="hint">Control how fast your track plays. Faster playback also raises the pitch.</div>
+        </section>
+        <section class="control">
+          <div class="control-top"><div class="control-icon">♫</div><label for="db">Volume gain</label><span class="value" id="dbVal">−6 dB</span></div>
+          <input id="db" type="range" min="-30" max="12" step="1" value="-6">
+          <div class="range-scale"><span>−30 dB</span><span>−12 dB</span><span>0 dB</span><span>+12 dB</span></div>
+          <div class="hint">Lower the gain for a quieter mix, or raise it to make the track louder.</div>
+        </section>
+      </div>
+      <div class="section-head"><h3>03 / Preview & export</h3><span>Batch MP3 · 192 kbps</span></div>
+      <div class="actions">
+        <button id="preview" class="secondary" disabled>▶ Preview edited</button>
+        <button id="export" class="primary" disabled>↓ Export All MP3s</button>
+        <button id="stop" class="ghost" disabled>■ Stop</button>
+      </div>
+      <div class="player-panel">
+        <div class="player-head"><strong>Audio player</strong><span>Selected track playback</span></div>
+        <audio id="player" controls></audio>
+      </div>
+      <div class="status-row"><div class="status" id="status">Upload a track to begin.</div><div class="progress"><div class="bar" id="bar"></div></div></div>
+      <div class="note"><span>ⓘ</span><div><b>Private by design.</b> Audio processing happens in your browser. MP3 export loads its encoder from a CDN, so an internet connection is required for encoding. Your audio file is not uploaded to a server.</div></div>
+    </div>
+  </section>
+  <div class="footer">DJ AUDIO EDITOR · BUILT FOR YOUR MIX</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script>
+
+const fileInput=document.getElementById('file'),drop=document.getElementById('drop'),filename=document.getElementById('filename');
+const speed=document.getElementById('speed'),db=document.getElementById('db'),speedVal=document.getElementById('speedVal'),dbVal=document.getElementById('dbVal');
+const preview=document.getElementById('preview'),exportBtn=document.getElementById('export'),stopBtn=document.getElementById('stop');
+const player=document.getElementById('player'),statusEl=document.getElementById('status'),bar=document.getElementById('bar');
+
+let files=[],selectedIndex=0,objectUrl=null,decodedCache=new Map(),activeSource=null,activeContext=null;
+const setStatus=t=>statusEl.textContent=t;
+const supported=/\.(mp3|wav|m4a|aac|ogg|flac)$/i;
+
+function updateLabels(){
+  speedVal.textContent=Number(speed.value).toFixed(2)+'x';
+  dbVal.textContent=(Number(db.value)>0?'+':'')+db.value+' dB';
+}
+speed.addEventListener('input',updateLabels);
+db.addEventListener('input',updateLabels);
+
+function refreshFileList(){
+  if(!files.length){
+    filename.textContent='No audio selected yet';
+    preview.disabled=true; exportBtn.disabled=true;
+    return;
+  }
+  filename.innerHTML='';
+  const summary=document.createElement('div');
+  summary.textContent=files.length+' audio file(s) selected';
+  summary.style.fontWeight='700';
+  filename.appendChild(summary);
+
+  const list=document.createElement('div');
+  list.style.cssText='display:grid;gap:6px;margin-top:8px;max-height:180px;overflow:auto';
+  files.forEach((f,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid #303746;border-radius:8px;background:'+(i===selectedIndex?'#211820':'#111722');
+    const choose=document.createElement('button');
+    choose.type='button';
+    choose.textContent=(i===selectedIndex?'▶ ':'')+(i+1)+'. '+f.name;
+    choose.style.cssText='flex:1;min-width:0;justify-content:flex-start;padding:4px 2px;background:transparent;color:#e7ebf3;text-align:left;overflow-wrap:anywhere';
+    choose.addEventListener('click',()=>selectFile(i));
+    const remove=document.createElement('button');
+    remove.type='button'; remove.textContent='×';
+    remove.title='Remove '+f.name;
+    remove.style.cssText='padding:3px 9px;background:#30202a;color:#ff8991';
+    remove.addEventListener('click',e=>{
+      e.stopPropagation();
+      files.splice(i,1);
+      decodedCache.delete(f);
+      if(selectedIndex>=files.length) selectedIndex=Math.max(0,files.length-1);
+      if(files.length) selectFile(selectedIndex); else { stopAudio(); if(objectUrl)URL.revokeObjectURL(objectUrl); objectUrl=null; player.removeAttribute('src'); player.load(); refreshFileList(); setStatus('Upload audio files to begin.'); }
+    });
+    row.append(choose,remove); list.appendChild(row);
+  });
+  filename.appendChild(list);
+  preview.disabled=false; exportBtn.disabled=false;
+}
+
+function selectFile(index){
+  if(!files[index])return;
+  selectedIndex=index;
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  objectUrl=URL.createObjectURL(files[index]);
+  player.src=objectUrl;
+  refreshFileList();
+  setStatus('Selected '+files[index].name+'. Preview this track or export all '+files.length+' file(s).');
+}
+
+function addFiles(fileList){
+  const incoming=Array.from(fileList||[]);
+  const valid=incoming.filter(f=>f.type.startsWith('audio/')||supported.test(f.name));
+  const rejected=incoming.length-valid.length;
+  if(!valid.length){
+    if(incoming.length)setStatus('No supported audio files found. Choose MP3, WAV, M4A, AAC, OGG or FLAC.');
+    return;
+  }
+  const existing=new Set(files.map(f=>f.name+'|'+f.size+'|'+f.lastModified));
+  const added=valid.filter(f=>!existing.has(f.name+'|'+f.size+'|'+f.lastModified));
+  files.push(...added);
+  if(files.length && !objectUrl)selectFile(0); else refreshFileList();
+  setStatus(added.length+' file(s) added. '+files.length+' file(s) in the batch.'+(rejected?' '+rejected+' unsupported file(s) skipped.':''));
+  fileInput.value='';
+}
+
+fileInput.addEventListener('change',e=>addFiles(e.target.files));
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');addFiles(e.dataTransfer.files)});
+
+async function getDecoded(f){
+  if(decodedCache.has(f))return decodedCache.get(f);
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const ctx=new AC();
+  try{
+    const bytes=await f.arrayBuffer();
+    const buffer=await ctx.decodeAudioData(bytes.slice(0));
+    decodedCache.set(f,buffer);
+    return buffer;
+  }finally{await ctx.close();}
+}
+function stopAudio(){
+  if(activeSource){try{activeSource.stop()}catch(e){}activeSource=null}
+  if(activeContext){activeContext.close();activeContext=null}
+  stopBtn.disabled=true;
+}
+stopBtn.addEventListener('click',()=>{stopAudio();setStatus('Playback stopped.')});
+
+preview.addEventListener('click',async()=>{
+  if(!files.length)return;
+  stopAudio();
+  const f=files[selectedIndex];
+  try{
+    setStatus('Preparing preview: '+f.name);
+    const buf=await getDecoded(f);
+    const AC=window.AudioContext||window.webkitAudioContext;
+    activeContext=new AC();
+    const src=activeContext.createBufferSource(),gain=activeContext.createGain();
+    src.buffer=buf;src.playbackRate.value=Number(speed.value);
+    gain.gain.value=Math.pow(10,Number(db.value)/20);
+    src.connect(gain).connect(activeContext.destination);
+    src.onended=()=>{stopAudio();setStatus('Preview finished: '+f.name)};
+    src.start();activeSource=src;stopBtn.disabled=false;
+    setStatus('Previewing '+f.name+' at '+speed.value+'x and '+db.value+' dB.');
+  }catch(err){setStatus('Could not preview '+f.name+': '+err.message)}
+});
+
+function download(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+function safeBaseName(name){return name.replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*]/g,'_')}
+
+async function encodeMp3(input,factor,gain,onProgress){
+  const rate=input.sampleRate,channels=Math.min(2,input.numberOfChannels);
+  const outLength=Math.max(1,Math.ceil(input.length/factor));
+  const offline=new OfflineAudioContext(channels,outLength,rate);
+  const src=offline.createBufferSource(),g=offline.createGain();
+  src.buffer=input;src.playbackRate.value=factor;g.gain.value=gain;
+  src.connect(g).connect(offline.destination);src.start();
+  const rendered=await offline.startRendering();
+  if(!window.lamejs)throw new Error('MP3 encoder did not load. Check your internet connection and reload.');
+  const left=rendered.getChannelData(0),right=channels>1?rendered.getChannelData(1):left;
+  const mp3=new lamejs.Mp3Encoder(channels,rate,192),chunk=1152,parts=[];
+  for(let i=0;i<left.length;i+=chunk){
+    const len=Math.min(chunk,left.length-i),l=new Int16Array(len),r=new Int16Array(len);
+    for(let j=0;j<len;j++){
+      l[j]=Math.max(-32768,Math.min(32767,left[i+j]*32767));
+      r[j]=Math.max(-32768,Math.min(32767,right[i+j]*32767));
+    }
+    const encoded=channels>1?mp3.encodeBuffer(l,r):mp3.encodeBuffer(l);
+    if(encoded.length)parts.push(new Uint8Array(encoded));
+    onProgress(Math.min(1,(i+chunk)/left.length));
+    if(i%(chunk*100)===0)await new Promise(requestAnimationFrame);
+  }
+  const end=mp3.flush();if(end.length)parts.push(new Uint8Array(end));
+  return new Blob(parts,{type:'audio/mpeg'});
+}
+
+exportBtn.addEventListener('click',async()=>{
+  if(!files.length)return;
+  stopAudio();
+  exportBtn.disabled=true;preview.disabled=true;fileInput.disabled=true;
+  bar.style.width='0%';
+  const factor=Number(speed.value),gain=Math.pow(10,Number(db.value)/20),gainTag=String(db.value).replace('-','minus').replace('+','plus');
+  let completed=0,failed=[];
+  try{
+    for(let i=0;i<files.length;i++){
+      const f=files[i];
+      try{
+        setStatus('('+ (i+1)+'/'+files.length+') Decoding '+f.name+'…');
+        const input=await getDecoded(f);
+        setStatus('('+ (i+1)+'/'+files.length+') Rendering '+factor+'x: '+f.name);
+        const blob=await encodeMp3(input,factor,gain,p=>{
+          bar.style.width=((completed+p)/files.length*100)+'%';
+        });
+        download(blob,safeBaseName(f.name)+'_'+factor+'x_'+gainTag+'dB.mp3');
+        completed++;
+        bar.style.width=(completed/files.length*100)+'%';
+      }catch(err){
+        failed.push(f.name+': '+err.message);
+      }
+    }
+    setStatus('Batch complete: '+completed+' of '+files.length+' file(s) exported.'+(failed.length?' Failed: '+failed.join(' | '):''));
+  }catch(err){
+    setStatus('Batch export failed: '+err.message);
+  }finally{
+    exportBtn.disabled=!files.length;preview.disabled=!files.length;fileInput.disabled=false;
+  }
+});
+updateLabels();
+refreshFileList();
+
+</script>
+</body>
+</html>
